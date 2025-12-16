@@ -1,0 +1,46 @@
+# Alpha Research Platform - Development Dockerfile
+# Optimized for development with hot reload
+
+FROM python:3.11-slim
+
+LABEL maintainer="Alpha Research Team"
+LABEL description="Development environment for Alpha Research Platform"
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc \
+    g++ \
+    curl \
+    git \
+    vim \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt && \
+    pip install pytest pytest-cov black isort flake8 jupyter ipython
+
+# Copy application code
+COPY . .
+
+# Create directories
+RUN mkdir -p /app/data /app/logs /app/notebooks
+
+# Expose ports
+EXPOSE 8000 8888
+
+# Default command with hot reload
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+

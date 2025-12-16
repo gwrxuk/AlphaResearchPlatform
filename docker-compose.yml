@@ -1,0 +1,139 @@
+version: '3.8'
+
+services:
+  # ===========================================
+  # Alpha Research Platform - Main Application
+  # ===========================================
+  alpha-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alpha-research-platform
+    image: alpha-research-platform:latest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist data directory
+      - alpha-data:/app/data
+      # Mount logs for debugging
+      - alpha-logs:/app/logs
+      # Optional: Mount config for customization
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+      - WORKERS=4
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/data/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - alpha-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+  # ===========================================
+  # Alpha Platform - Development Mode
+  # ===========================================
+  alpha-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: alpha-dev
+    image: alpha-research-platform:dev
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      - alpha-data:/app/data
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=DEBUG
+      - RELOAD=true
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - alpha-network
+    profiles:
+      - dev
+
+  # ===========================================
+  # Redis Cache (Optional - for production)
+  # ===========================================
+  redis:
+    image: redis:7-alpine
+    container_name: alpha-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    networks:
+      - alpha-network
+    profiles:
+      - production
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================
+  # Jupyter Notebook (Optional - for research)
+  # ===========================================
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alpha-jupyter
+    image: alpha-research-platform:latest
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/app
+      - alpha-data:/app/data
+      - ./notebooks:/app/notebooks
+    environment:
+      - PYTHONPATH=/app
+    command: >
+      jupyter notebook 
+      --ip=0.0.0.0 
+      --port=8888 
+      --no-browser 
+      --allow-root 
+      --NotebookApp.token='' 
+      --NotebookApp.password=''
+    networks:
+      - alpha-network
+    profiles:
+      - research
+
+# ===========================================
+# Networks
+# ===========================================
+networks:
+  alpha-network:
+    driver: bridge
+    name: alpha-network
+
+# ===========================================
+# Volumes
+# ===========================================
+volumes:
+  alpha-data:
+    name: alpha-data
+  alpha-logs:
+    name: alpha-logs
+  redis-data:
+    name: alpha-redis-data
+

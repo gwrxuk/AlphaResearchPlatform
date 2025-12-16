@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} | Quant Research</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --bg-card-hover: #1e2943;
+            --accent-cyan: #00d4ff;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #2d3a4f;
+            --gradient-cyan: linear-gradient(135deg, #00d4ff 0%, #00a8cc 100%);
+            --gradient-purple: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            --glow-cyan: 0 0 40px rgba(0, 212, 255, 0.15);
+            --glow-purple: 0 0 40px rgba(139, 92, 246, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 50px,
+                    rgba(45, 58, 79, 0.03) 50px,
+                    rgba(45, 58, 79, 0.03) 51px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 50px,
+                    rgba(45, 58, 79, 0.03) 50px,
+                    rgba(45, 58, 79, 0.03) 51px
+                );
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: var(--gradient-cyan);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 1.2rem;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .logo-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--text-primary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-tab {
+            padding: 0.6rem 1.2rem;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-cyan);
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        /* Main Layout */
+        .main-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--glow-cyan);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-value.positive { color: var(--accent-green); }
+        .stat-value.negative { color: var(--accent-red); }
+        .stat-value.neutral { color: var(--accent-cyan); }
+
+        .stat-change {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .chart-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .chart-container {
+            padding: 1rem;
+            height: 380px;
+        }
+
+        /* Control Panel */
+        .controls-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .controls-header {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .controls-header::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--gradient-purple);
+            border-radius: 2px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-input, .control-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .control-input:focus, .control-select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-cyan);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-purple);
+        }
+
+        /* Results Panel */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .result-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metric-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .metric-item:last-child {
+            border-bottom: none;
+        }
+
+        .metric-name {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .controls-grid { grid-template-columns: repeat(3, 1fr); }
+            .results-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-row { grid-template-columns: 1fr; }
+            .controls-grid { grid-template-columns: 1fr; }
+            .results-grid { grid-template-columns: 1fr; }
+            .nav-tabs { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">α</div>
+                <span class="logo-text">Alpha Research Platform</span>
+            </div>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+                <button class="nav-tab" data-tab="backtest">Backtest</button>
+                <button class="nav-tab" data-tab="risk">Risk</button>
+                <button class="nav-tab" data-tab="signals">Signals</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Stats Row -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Total Return</div>
+                <div class="stat-value positive" id="stat-return">--</div>
+                <div class="stat-change">5-Year Period</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Sharpe Ratio</div>
+                <div class="stat-value neutral" id="stat-sharpe">--</div>
+                <div class="stat-change">Annualized</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Volatility</div>
+                <div class="stat-value neutral" id="stat-vol">--</div>
+                <div class="stat-change">Annual Std Dev</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Hurst Exponent</div>
+                <div class="stat-value neutral" id="stat-hurst">--</div>
+                <div class="stat-change">
+                    <span id="hurst-interpretation">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Price Chart</div>
+                        <div class="chart-subtitle">OHLC with Volume</div>
+                    </div>
+                </div>
+                <div class="chart-container" id="price-chart">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Signal Strength</div>
+                        <div class="chart-subtitle">Alpha Signal Over Time</div>
+                    </div>
+                </div>
+                <div class="chart-container" id="signal-chart">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Panel -->
+        <div class="controls-panel">
+            <div class="controls-header">Backtest Configuration</div>
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label class="control-label">Strategy</label>
+                    <select class="control-select" id="strategy-select">
+                        <option value="momentum">Momentum</option>
+                        <option value="mean_reversion">Mean Reversion</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Lookback Period</label>
+                    <input type="number" class="control-input" id="lookback-input" value="20" min="5" max="100">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Initial Capital</label>
+                    <input type="number" class="control-input" id="capital-input" value="1000000" step="100000">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Transaction Cost</label>
+                    <input type="number" class="control-input" id="cost-input" value="0.001" step="0.0001">
+                </div>
+                <div class="control-group">
+                    <button class="btn btn-primary" id="run-backtest-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        Run Backtest
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Grid -->
+        <div class="results-grid" id="results-section" style="display: none;">
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                    </svg>
+                    Return Metrics
+                </div>
+                <div class="metric-list" id="return-metrics">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2">
+                        <path d="M12 20V10"></path>
+                        <path d="M18 20V4"></path>
+                        <path d="M6 20v-4"></path>
+                    </svg>
+                    Risk Metrics
+                </div>
+                <div class="metric-list" id="risk-metrics">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Trade Statistics
+                </div>
+                <div class="metric-list" id="trade-metrics">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Equity Curve -->
+        <div class="chart-card" id="equity-section" style="display: none;">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">Equity Curve</div>
+                    <div class="chart-subtitle">Backtest Performance</div>
+                </div>
+            </div>
+            <div class="chart-container" id="equity-chart"></div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        Alpha Research Platform v1.0 | Quantitative Research & Systematic Trading
+    </footer>
+
+    <script>
+        // Plotly layout settings
+        const chartLayout = {
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            font: { family: 'Outfit, sans-serif', color: '#94a3b8' },
+            margin: { l: 50, r: 30, t: 20, b: 40 },
+            xaxis: {
+                gridcolor: '#2d3a4f',
+                linecolor: '#2d3a4f',
+                zerolinecolor: '#2d3a4f',
+            },
+            yaxis: {
+                gridcolor: '#2d3a4f',
+                linecolor: '#2d3a4f',
+                zerolinecolor: '#2d3a4f',
+            },
+            showlegend: false,
+        };
+
+        const chartConfig = {
+            displayModeBar: false,
+            responsive: true,
+        };
+
+        // Load initial data
+        async function loadDashboard() {
+            try {
+                // Load stats
+                const statsRes = await fetch('/api/data/stats');
+                const stats = await statsRes.json();
+                
+                document.getElementById('stat-return').textContent = stats.returns.total + '%';
+                document.getElementById('stat-sharpe').textContent = stats.returns.sharpe.toFixed(2);
+                document.getElementById('stat-vol').textContent = stats.returns.volatility + '%';
+                document.getElementById('stat-hurst').textContent = stats.timeseries.hurst.toFixed(3);
+                
+                const hurst = stats.timeseries.hurst;
+                let interpretation = 'Random Walk';
+                if (hurst < 0.45) interpretation = 'Mean Reverting';
+                else if (hurst > 0.55) interpretation = 'Trending';
+                document.getElementById('hurst-interpretation').textContent = interpretation;
+
+                // Load price data
+                const dataRes = await fetch('/api/data/sample');
+                const data = await dataRes.json();
+                
+                // Price chart
+                const priceTrace = {
+                    x: data.dates,
+                    close: data.close,
+                    high: data.high,
+                    low: data.low,
+                    open: data.open,
+                    type: 'candlestick',
+                    increasing: { line: { color: '#10b981' } },
+                    decreasing: { line: { color: '#ef4444' } },
+                };
+                
+                Plotly.newPlot('price-chart', [priceTrace], {
+                    ...chartLayout,
+                    xaxis: { ...chartLayout.xaxis, rangeslider: { visible: false } },
+                }, chartConfig);
+
+                // Load alpha signal
+                const alphaRes = await fetch('/api/alpha/compute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ alpha_type: 'momentum', lookback: 20 }),
+                });
+                const alpha = await alphaRes.json();
+                
+                // Signal chart
+                const signalTrace = {
+                    x: alpha.dates,
+                    y: alpha.signal,
+                    type: 'scatter',
+                    mode: 'lines',
+                    fill: 'tozeroy',
+                    line: { color: '#8b5cf6', width: 1.5 },
+                    fillcolor: 'rgba(139, 92, 246, 0.1)',
+                };
+                
+                Plotly.newPlot('signal-chart', [signalTrace], {
+                    ...chartLayout,
+                    yaxis: { ...chartLayout.yaxis, range: [-1, 1] },
+                }, chartConfig);
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Run backtest
+        async function runBacktest() {
+            const btn = document.getElementById('run-backtest-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> Running...';
+            
+            try {
+                const request = {
+                    strategy: document.getElementById('strategy-select').value,
+                    lookback: parseInt(document.getElementById('lookback-input').value),
+                    initial_capital: parseFloat(document.getElementById('capital-input').value),
+                    transaction_cost: parseFloat(document.getElementById('cost-input').value),
+                };
+                
+                const res = await fetch('/api/backtest/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request),
+                });
+                
+                const result = await res.json();
+                
+                // Show results section
+                document.getElementById('results-section').style.display = 'grid';
+                document.getElementById('equity-section').style.display = 'block';
+                
+                // Populate return metrics
+                const returnMetrics = [
+                    { name: 'Total Return', value: (result.metrics.total_return * 100).toFixed(2) + '%' },
+                    { name: 'Annual Return', value: (result.metrics.annual_return * 100).toFixed(2) + '%' },
+                    { name: 'Sharpe Ratio', value: result.metrics.sharpe_ratio.toFixed(3) },
+                    { name: 'Sortino Ratio', value: result.metrics.sortino_ratio.toFixed(3) },
+                ];
+                
+                document.getElementById('return-metrics').innerHTML = returnMetrics.map(m => `
+                    <div class="metric-item">
+                        <span class="metric-name">${m.name}</span>
+                        <span class="metric-value">${m.value}</span>
+                    </div>
+                `).join('');
+                
+                // Populate risk metrics
+                const riskMetrics = [
+                    { name: 'Max Drawdown', value: (result.metrics.max_drawdown * 100).toFixed(2) + '%' },
+                    { name: 'Volatility', value: (result.metrics.annual_volatility * 100).toFixed(2) + '%' },
+                    { name: 'VaR (95%)', value: (result.metrics.var_95 * 100).toFixed(2) + '%' },
+                    { name: 'Calmar Ratio', value: result.metrics.calmar_ratio.toFixed(3) },
+                ];
+                
+                document.getElementById('risk-metrics').innerHTML = riskMetrics.map(m => `
+                    <div class="metric-item">
+                        <span class="metric-name">${m.name}</span>
+                        <span class="metric-value">${m.value}</span>
+                    </div>
+                `).join('');
+                
+                // Populate trade metrics
+                const tradeMetrics = [
+                    { name: 'Total Trades', value: result.trades_count },
+                    { name: 'Win Rate', value: (result.metrics.win_rate * 100).toFixed(1) + '%' },
+                    { name: 'Profit Factor', value: result.metrics.profit_factor.toFixed(2) },
+                    { name: 'Skewness', value: result.metrics.skewness.toFixed(3) },
+                ];
+                
+                document.getElementById('trade-metrics').innerHTML = tradeMetrics.map(m => `
+                    <div class="metric-item">
+                        <span class="metric-name">${m.name}</span>
+                        <span class="metric-value">${m.value}</span>
+                    </div>
+                `).join('');
+                
+                // Plot equity curve
+                const equityTrace = {
+                    x: result.equity_curve.dates,
+                    y: result.equity_curve.values,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#00d4ff', width: 2 },
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(0, 212, 255, 0.1)',
+                };
+                
+                Plotly.newPlot('equity-chart', [equityTrace], chartLayout, chartConfig);
+                
+            } catch (error) {
+                console.error('Backtest error:', error);
+                alert('Backtest failed. Check console for details.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    Run Backtest
+                `;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('run-backtest-btn').addEventListener('click', runBacktest);
+        
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // Initialize
+        loadDashboard();
+    </script>
+</body>
+</html>
+
